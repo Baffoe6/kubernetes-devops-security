@@ -102,7 +102,7 @@ gpg --batch --yes --dearmor -o "$WORK_DIR/kubernetes.gpg" "$WORK_DIR/kube.key"
 install -m 0644 "$WORK_DIR/kubernetes.gpg" /etc/apt/keyrings/kubernetes-apt-keyring.gpg
 printf 'deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/%s/deb/ /\n' "$KUBE_MINOR" > /etc/apt/sources.list.d/kubernetes.list
 apt-get update
-KUBE_PKG="$(apt-cache policy kubeadm | awk '/Candidate:/ {print $2; exit}')"
+KUBE_PKG="$(apt-cache policy kubeadm | awk '/Candidate:/ && !found {print $2; found=1}')"
 [[ "$KUBE_PKG" == 1.36.* ]] || die "No Kubernetes 1.36 candidate found: $KUBE_PKG"
 apt-get install -y "kubeadm=$KUBE_PKG" "kubelet=$KUBE_PKG" "kubectl=$KUBE_PKG"
 apt-mark hold kubeadm kubelet kubectl
@@ -151,7 +151,7 @@ java -version
 mvn -version
 curl -fsSL --retry 3 https://pkg.jenkins.io/debian-stable/jenkins.io-2026.key -o "$WORK_DIR/jenkins.asc"
 # Verify published Jenkins signing-key fingerprint.
-gpg --batch --show-keys --with-colons "$WORK_DIR/jenkins.asc" | awk -F: '$1=="fpr" {print $10}' | grep -Fxq '5E386EADB55F01504CAE8BCF7198F4B714ABFC68' || die "Unexpected Jenkins signing key."
+gpg --batch --show-keys --with-colons "$WORK_DIR/jenkins.asc" | awk -F: '$1=="fpr" {print $10}' | grep -Fx '5E386EADB55F01504CAE8BCF7198F4B714ABFC68' || die "Unexpected Jenkins signing key."
 install -m 0644 "$WORK_DIR/jenkins.asc" /etc/apt/keyrings/jenkins-keyring.asc
 printf '%s\n' 'deb [signed-by=/etc/apt/keyrings/jenkins-keyring.asc] https://pkg.jenkins.io/debian-stable binary/' > /etc/apt/sources.list.d/jenkins.list
 # Jenkins stays on localhost; access via SSH forwarding. Do not overwrite existing settings.
