@@ -1,4 +1,3 @@
-
 pipeline {
     agent any
 
@@ -13,7 +12,11 @@ pipeline {
     stages {
         stage('Unit Testing') {
             steps {
-                sh 'mvn -B clean test'
+                sh '''
+                    mvn -B clean \
+                    org.jacoco:jacoco-maven-plugin:0.8.16:prepare-agent \
+                    test
+                '''
             }
 
             post {
@@ -21,6 +24,22 @@ pipeline {
                     junit testResults: 'target/surefire-reports/*.xml',
                           allowEmptyResults: false
                 }
+            }
+        }
+
+        stage('Code Coverage') {
+            steps {
+                sh 'mvn -B org.jacoco:jacoco-maven-plugin:0.8.16:report'
+
+                recordCoverage(
+                    tools: [[
+                        parser: 'JACOCO',
+                        pattern: 'target/site/jacoco/jacoco.xml'
+                    ]],
+                    failOnError: true
+                )
+
+                archiveArtifacts artifacts: 'target/site/jacoco/**'
             }
         }
 
@@ -36,11 +55,11 @@ pipeline {
 
     post {
         success {
-            echo 'Unit tests and artifact build passed.'
+            echo 'Unit testing, code coverage and artifact build passed.'
         }
 
         failure {
-            echo 'Pipeline failed. Review the console and test reports.'
+            echo 'Pipeline failed. Review the reports and console output.'
         }
     }
 }
