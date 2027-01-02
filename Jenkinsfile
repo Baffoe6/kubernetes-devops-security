@@ -31,15 +31,45 @@ pipeline {
             steps {
                 sh 'mvn -B org.jacoco:jacoco-maven-plugin:0.8.16:report'
 
+                archiveArtifacts artifacts: 'target/site/jacoco/**'
+
                 recordCoverage(
                     tools: [[
                         parser: 'JACOCO',
                         pattern: 'target/site/jacoco/jacoco.xml'
                     ]],
-                    failOnError: true
+
+                    failOnError: true,
+
+                    qualityGates: [
+                        [
+                            metric: 'LINE',
+                            baseline: 'PROJECT',
+                            threshold: 80.0,
+                            criticality: 'FAILURE'
+                        ],
+                        [
+                            metric: 'BRANCH',
+                            baseline: 'PROJECT',
+                            threshold: 70.0,
+                            criticality: 'FAILURE'
+                        ],
+                        [
+                            metric: 'METHOD',
+                            baseline: 'PROJECT',
+                            threshold: 80.0,
+                            criticality: 'FAILURE'
+                        ],
+                        [
+                            metric: 'INSTRUCTION',
+                            baseline: 'PROJECT',
+                            threshold: 80.0,
+                            criticality: 'FAILURE'
+                        ]
+                    ]
                 )
 
-                archiveArtifacts artifacts: 'target/site/jacoco/**'
+                echo 'All coverage quality gates passed.'
             }
         }
 
